@@ -1,0 +1,107 @@
+{
+  "status": "UNVERIFIED AI DRAFT \u2014 do not quote, do not act on. Every claim is re-checked in src/validate_claims.py.",
+  "shop": "Jhelum Store (SAMPLE)",
+  "year": 2026,
+  "claims": [
+    {
+      "id": "C1",
+      "topic": "Total net revenue 2026",
+      "claim": "Jhelum Store made PKR 4,683,482 in net revenue in 2026.",
+      "draft_value": 4683482.0,
+      "draft_text": "PKR 4,683,482",
+      "unit": "PKR",
+      "kind": "numeric",
+      "mistake": "List total used as net revenue: discounts and returns never subtracted."
+    },
+    {
+      "id": "C2",
+      "topic": "Second-half growth",
+      "claim": "Revenue grew 3.3% in the second half of 2026 versus the first half.",
+      "draft_value": 3.26,
+      "draft_text": "+3.3%",
+      "unit": "percent",
+      "kind": "numeric",
+      "mistake": ""
+    },
+    {
+      "id": "C3",
+      "topic": "Top category",
+      "claim": "Groceries is the shop's top category.",
+      "draft_value": "Groceries",
+      "draft_text": "Groceries",
+      "unit": "category",
+      "kind": "text",
+      "mistake": "Top by sale-line count presented as top by revenue."
+    },
+    {
+      "id": "C4",
+      "topic": "Best month",
+      "claim": "December 2026 was the shop's best month.",
+      "draft_value": "2026-12",
+      "draft_text": "December 2026",
+      "unit": "month",
+      "kind": "text",
+      "mistake": "Recency bias: latest month assumed best, never checked."
+    },
+    {
+      "id": "C5",
+      "topic": "Biggest channel",
+      "claim": "Online is the shop's biggest channel \u2014 249 orders against 203 in the Store.",
+      "draft_value": "Online",
+      "draft_text": "Online (by orders)",
+      "unit": "channel",
+      "kind": "text",
+      "mistake": ""
+    },
+    {
+      "id": "C6",
+      "topic": "Discount effect",
+      "claim": "Discounted lines are worth more on average than full-price lines \u2014 about PKR 6,184 per line.",
+      "draft_value": 6184.06,
+      "draft_text": "PKR 6,184",
+      "unit": "PKR",
+      "kind": "numeric",
+      "mistake": "Overall average line value quoted as the discounted-lines average."
+    },
+    {
+      "id": "C7",
+      "topic": "Weekday vs weekend",
+      "claim": "Most revenue comes on weekdays \u2014 about 78% of the year's net revenue.",
+      "draft_value": 78.5,
+      "draft_text": "78.5%",
+      "unit": "percent",
+      "kind": "numeric",
+      "mistake": ""
+    },
+    {
+      "id": "C8",
+      "topic": "Returns rate",
+      "claim": "Returns are under control at 4.2% of gross sales \u2014 below 5%.",
+      "draft_value": 4.16,
+      "draft_text": "4.2%",
+      "unit": "percent",
+      "kind": "numeric",
+      "mistake": ""
+    },
+    {
+      "id": "C9",
+      "topic": "Highest-margin category",
+      "claim": "Clothing has the highest gross margin of any category, at 35.8%.",
+      "draft_value": 35.75,
+      "draft_text": "35.8%",
+      "unit": "percent",
+      "kind": "numeric",
+      "mistake": ""
+    },
+    {
+      "id": "C10",
+      "topic": "Repeat customers",
+      "claim": "Repeat customers grew through the year \u2014 the repeat rate rose from 0% in January to 78% in December.",
+      "draft_value": 78.38,
+      "draft_text": "78.4% (Dec)",
+      "unit": "percent",
+      "kind": "numeric",
+      "mistake": ""
+    }
+  ]
+}

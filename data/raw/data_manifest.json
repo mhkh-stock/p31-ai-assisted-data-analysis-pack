@@ -1,0 +1,66 @@
+{
+  "seed": 31,
+  "scenario": "Jhelum Store \u2014 fictional retailer, Jan\u2013Dec 2026 (SAMPLE)",
+  "plan": {
+    "2026-01": {
+      "planned_revenue_pkr": 330000,
+      "demand_multiplier": 0.97
+    },
+    "2026-02": {
+      "planned_revenue_pkr": 310000,
+      "demand_multiplier": 1.05
+    },
+    "2026-03": {
+      "planned_revenue_pkr": 450000,
+      "demand_multiplier": 1.1
+    },
+    "2026-04": {
+      "planned_revenue_pkr": 340000,
+      "demand_multiplier": 0.94
+    },
+    "2026-05": {
+      "planned_revenue_pkr": 400000,
+      "demand_multiplier": 1.02
+    },
+    "2026-06": {
+      "planned_revenue_pkr": 310000,
+      "demand_multiplier": 0.93
+    },
+    "2026-07": {
+      "planned_revenue_pkr": 330000,
+      "demand_multiplier": 1.0
+    },
+    "2026-08": {
+      "planned_revenue_pkr": 340000,
+      "demand_multiplier": 0.98
+    },
+    "2026-09": {
+      "planned_revenue_pkr": 320000,
+      "demand_multiplier": 0.95
+    },
+    "2026-10": {
+      "planned_revenue_pkr": 370000,
+      "demand_multiplier": 1.05
+    },
+    "2026-11": {
+      "planned_revenue_pkr": 420000,
+      "demand_multiplier": 1.05
+    },
+    "2026-12": {
+      "planned_revenue_pkr": 400000,
+      "demand_multiplier": 1.02
+    }
+  },
+  "totals": {
+    "sale_lines": 753,
+    "orders": 452,
+    "customers_seen": 126,
+    "list_total_pkr": 4683482,
+    "discounts_pkr": 26885.35,
+    "gross_sales_pkr": 4656596.65,
+    "returns_pkr": 193710.35,
+    "net_revenue_pkr": 4462886.3,
+    "returned_lines": 32,
+    "discounted_lines": 95
+  }
+}
