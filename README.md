@@ -96,8 +96,8 @@ exactly why the validation step exists and is never skipped.
 | `src/build_charts.py` | The 3 preview charts (matplotlib renders) |
 | `src/build_workbook.py` | Builds the workbook: 5 sheets, live formulas |
 | `src/build_report.py` | Builds the 2-page report PDF |
-| `src/checks.py` | Verification suite — 207 automated checks, all passing (incl. LibreOffice recalc) |
-| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.6.3` (Python 3.12) |
+| `src/checks.py` | Verification suite — 211 automated checks, all passing (incl. LibreOffice recalc) |
+| `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4` (Python 3.12) |
 
 ## How it fits together
 

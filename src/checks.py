@@ -56,6 +56,7 @@ def main():
     # ================= 1. Files exist =================
     expected = [
         "README.md", "PACKAGE-NOTE.md", "requirements.txt", ".gitignore",
+        "LICENSE",
         "data/README.md", "data/schema.sql",
         "data/raw/daily_sales.csv", "data/raw/monthly_prior_year.csv",
         "data/raw/data_manifest.json",
@@ -351,6 +352,19 @@ def main():
     check("workbook: 5 sheets", wb.sheetnames == ["Cover", "Claims Register",
           "Monthly", "Category Mix", "Data Dictionary"],
           f"got {wb.sheetnames}")
+    # Cover headline labels: a vertical merge over A7:A16 once discarded
+    # every label except "Net revenue" (openpyxl keeps only the top-left
+    # cell) — the numbers in column B were left with no labels.
+    wb0 = load_workbook(XLSX)
+    cov = wb0["Cover"]
+    labels = [cov.cell(row=r, column=1).value for r in range(7, 17)]
+    check("workbook: Cover headline labels A7:A16 all present",
+          labels == ["Net revenue", "List total (what the draft quoted)",
+                     "Discounts given", "Returns", "Gross profit / margin",
+                     "Orders / sale lines / customers", "Average order value",
+                     "Best month", "H2 vs H1 revenue growth",
+                     "AI claims validated"],
+          f"got {labels}")
     # no error values anywhere
     errors = []
     for ws in wb.worksheets:
@@ -449,6 +463,15 @@ def main():
           "list total" in data_readme.lower())
     draft_md = (ROOT / "outputs" / "draft_claims.md").read_text()
     check("draft md: labelled UNVERIFIED", "UNVERIFIED" in draft_md)
+    # matplotlib 3.6.3 has no Python 3.12 wheel — a fresh clone could not
+    # install requirements.txt at all (source build dies on freetype 2.6.1).
+    reqs = (ROOT / "requirements.txt").read_text()
+    check("requirements: matplotlib pinned to 3.8.4 (has a Python 3.12 wheel)",
+          "matplotlib==3.8.4" in reqs)
+    lic = (ROOT / "LICENSE").read_text()
+    check("license: proprietary text (All Rights Reserved)",
+          "All Rights Reserved" in lic
+          and "Muhammad Hashir" in lic)
     check("summary: totals match the recompute",
           close(summary["totals"]["net_revenue_pkr"], net)
           and close(summary["totals"]["list_total_pkr"], list_total)

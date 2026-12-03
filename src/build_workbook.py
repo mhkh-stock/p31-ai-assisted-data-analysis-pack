@@ -107,7 +107,9 @@ def main():
     for i, (k, v) in enumerate(headline, start=7):
         ws.cell(row=i, column=1, value=k).font = BOLD_FONT
         ws.cell(row=i, column=2, value=v).font = BODY_FONT
-    ws.merge_cells("A7:A16")
+    # NOTE: do NOT merge A7:A16 — a vertical merge here discards the
+    # labels in A8:A16 (openpyxl keeps only the top-left cell's value),
+    # leaving the headline numbers in column B with no labels.
     r = 18
     ws.cell(row=r, column=1, value="What's inside").font = H_FONT
     for j, line in enumerate([
