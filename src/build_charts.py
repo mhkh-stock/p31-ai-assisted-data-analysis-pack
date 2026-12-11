@@ -49,9 +49,16 @@ def main():
 
     # ---- 1. monthly revenue ----
     fig, ax = plt.subplots(figsize=(8.2, 3.4))
-    colors = [TEAL if i == best_i else NAVY for i in range(12)]
+    colors = [TEAL if i == best_i else NAVY for i in range(len(rev))]
     ax.bar(months, rev, color=colors, width=0.68)
-    ax.set_title("Net revenue by month — March is the best month, not December",
+    month_names = ["January", "February", "March", "April", "May", "June",
+                   "July", "August", "September", "October", "November",
+                   "December"]
+    best_name = month_names[int(s["monthly"][best_i]["month"][5:]) - 1]
+    latest_name = month_names[int(s["monthly"][-1]["month"][5:]) - 1]
+    title = (f"Net revenue by month — {best_name} is the best month"
+             + ("" if best_i == len(rev) - 1 else f", not {latest_name}"))
+    ax.set_title(title,
                  fontsize=11, color=NAVY, weight="bold", loc="left")
     ax.yaxis.set_major_formatter(FuncFormatter(pkr_millions))
     ax.set_ylabel("Net revenue (PKR)")
@@ -74,7 +81,8 @@ def main():
     total = sum(vals)
     fig, ax = plt.subplots(figsize=(8.6, 3.6))
     wedges, _, autotexts = ax.pie(
-        vals, colors=[CAT_COLORS[c] for c in labels],
+        vals, colors=[CAT_COLORS.get(c, [NAVY, TEAL, GREEN, AMBER, RED, GREY][i % 6])
+                for i, c in enumerate(labels)],
         autopct=lambda p: f"{p:.1f}%" if p >= 5 else "",
         startangle=90, counterclock=False,
         wedgeprops=dict(width=0.42, edgecolor="white", linewidth=2),
@@ -100,7 +108,7 @@ def main():
     ax.bar(["Draft claimed", "True value"],
            [c1["draft_value"], c1["true_value"]],
            color=[RED, GREEN], width=0.55)
-    ax.set_title("C1 — Total net revenue 2026", fontsize=10, color=NAVY,
+    ax.set_title(f"C1 — Total net revenue {s['year']}", fontsize=10, color=NAVY,
                  weight="bold", loc="left")
     ax.yaxis.set_major_formatter(FuncFormatter(pkr_millions))
     ax.set_ylabel("PKR")
@@ -127,7 +135,7 @@ def main():
             ha="center", fontsize=8.5, color=RED)
     ax.text(1, c6["true_value"] * 1.03, f"PKR {c6['true_value']:,.0f}",
             ha="center", fontsize=8.5, color=GREEN)
-    fig.suptitle("What the validation caught — the draft overstated both",
+    fig.suptitle("What the validation caught — draft vs true",
                  fontsize=11, color=NAVY, weight="bold", x=0.02, ha="left")
     fig.tight_layout(rect=[0, 0, 1, 0.90])
     fig.savefig(OUT / "claims_score.png", dpi=150)

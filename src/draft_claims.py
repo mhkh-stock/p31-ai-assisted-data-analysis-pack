@@ -10,7 +10,7 @@ plausible-looking mistake a fast AI draft really makes:
       as "net revenue" — it never subtracts anything.
   C3  calls the category with the MOST SALE LINES the "top
       category", as if lines were money.
-  C4  recency bias: assumes the latest month (December) is the
+  C4  recency bias: assumes the latest month is the
       best month, without checking.
   C6  quotes the OVERALL average line value as the average for
       discounted lines, as if discounts lifted basket value.
@@ -46,16 +46,28 @@ def main():
     list_total = q("SELECT SUM(list_amount_pkr) FROM fact_sales")[0]
     gross = q("SELECT SUM(line_amount_pkr) FROM fact_sales")[0]
     net = q("SELECT SUM(line_amount_pkr) FROM fact_sales WHERE returned = 0")[0]
-    h1 = q("SELECT SUM(net_revenue_pkr) FROM monthly_kpi WHERE month <= '2026-06'")[0]
-    h2 = q("SELECT SUM(net_revenue_pkr) FROM monthly_kpi WHERE month > '2026-06'")[0]
+    months = [r[0] for r in conn.execute(
+        "SELECT month FROM monthly_kpi ORDER BY month")]
+    split = months[len(months) // 2 - 1] if len(months) > 1 else months[0]
+    first_month, latest_month = months[0], months[-1]
+    month_names = ["January", "February", "March", "April", "May", "June",
+                   "July", "August", "September", "October", "November",
+                   "December"]
+    def mname(ym):
+        return f"{month_names[int(ym[5:]) - 1]} {ym[:4]}"
+    h1 = q("SELECT SUM(net_revenue_pkr) FROM monthly_kpi WHERE month <= ?",
+           split)[0]
+    h2 = q("SELECT SUM(net_revenue_pkr) FROM monthly_kpi WHERE month > ?",
+           split)[0]
     growth = 100.0 * (h2 - h1) / h1
     top_lines = q("""SELECT p.category FROM fact_sales f
                      JOIN dim_product p ON p.product_key = f.product_key
                      GROUP BY p.category ORDER BY COUNT(*) DESC LIMIT 1""")[0]
-    online_orders = q("""SELECT COUNT(DISTINCT order_id) FROM fact_sales
-                         WHERE channel = 'Online'""")[0]
-    store_orders = q("""SELECT COUNT(DISTINCT order_id) FROM fact_sales
-                        WHERE channel = 'Store'""")[0]
+    channel_orders = [(r[0], r[1]) for r in conn.execute(
+        """SELECT channel, COUNT(DISTINCT order_id) FROM fact_sales
+           GROUP BY channel ORDER BY COUNT(DISTINCT order_id) DESC""")]
+    top_channel, top_channel_orders = channel_orders[0]
+    other_channels = ", ".join(f"{n} in {c}" for c, n in channel_orders[1:])
     overall_avg = q("SELECT AVG(line_amount_pkr) FROM fact_sales")[0]
     weekday_share = q("""SELECT 100.0 * SUM(CASE WHEN returned = 0
                             THEN line_amount_pkr ELSE 0 END)
@@ -76,18 +88,20 @@ def main():
                           JOIN dim_product p ON p.product_key = f.product_key
                           WHERE f.returned = 0 AND p.category = ?""",
                        top_margin)[0]
-    rep_jan = q("SELECT repeat_rate_pct FROM monthly_kpi WHERE month='2026-01'")[0]
-    rep_dec = q("SELECT repeat_rate_pct FROM monthly_kpi WHERE month='2026-12'")[0]
+    rep_first = q("SELECT repeat_rate_pct FROM monthly_kpi WHERE month=?",
+                  first_month)[0]
+    rep_last = q("SELECT repeat_rate_pct FROM monthly_kpi WHERE month=?",
+                 latest_month)[0]
     conn.close()
 
     claims = [
-        {"id": "C1", "topic": "Total net revenue 2026",
-         "claim": f"Jhelum Store made {money(list_total)} in net revenue in 2026.",
+        {"id": "C1", "topic": f"Total net revenue {latest_month[:4]}",
+         "claim": f"Jhelum Store made {money(list_total)} in net revenue in {latest_month[:4]}.",
          "draft_value": round(list_total, 2), "draft_text": money(list_total),
          "unit": "PKR", "kind": "numeric",
          "mistake": "List total used as net revenue: discounts and returns never subtracted."},
         {"id": "C2", "topic": "Second-half growth",
-         "claim": f"Revenue grew {growth:.1f}% in the second half of 2026 versus the first half.",
+         "claim": f"Revenue {'grew' if growth >= 0 else 'fell'} {abs(growth):.1f}% in the second half of {latest_month[:4]} versus the first half.",
          "draft_value": round(growth, 2), "draft_text": f"{growth:+.1f}%",
          "unit": "percent", "kind": "numeric",
          "mistake": ""},
@@ -97,13 +111,14 @@ def main():
          "unit": "category", "kind": "text",
          "mistake": "Top by sale-line count presented as top by revenue."},
         {"id": "C4", "topic": "Best month",
-         "claim": "December 2026 was the shop's best month.",
-         "draft_value": "2026-12", "draft_text": "December 2026",
+         "claim": f"{mname(latest_month)} was the shop's best month.",
+         "draft_value": latest_month, "draft_text": mname(latest_month),
          "unit": "month", "kind": "text",
          "mistake": "Recency bias: latest month assumed best, never checked."},
         {"id": "C5", "topic": "Biggest channel",
-         "claim": f"Online is the shop's biggest channel — {online_orders} orders against {store_orders} in the Store.",
-         "draft_value": "Online", "draft_text": "Online (by orders)",
+         "claim": f"{top_channel} is the shop's biggest channel — {top_channel_orders} orders"
+                  + (f" against {other_channels}." if other_channels else "."),
+         "draft_value": top_channel, "draft_text": f"{top_channel} (by orders)",
          "unit": "channel", "kind": "text",
          "mistake": ""},
         {"id": "C6", "topic": "Discount effect",
@@ -112,7 +127,7 @@ def main():
          "unit": "PKR", "kind": "numeric",
          "mistake": "Overall average line value quoted as the discounted-lines average."},
         {"id": "C7", "topic": "Weekday vs weekend",
-         "claim": f"Most revenue comes on weekdays — about {weekday_share:.0f}% of the year's net revenue.",
+         "claim": f"{'Most' if weekday_share >= 50 else 'Under half of'} revenue comes on weekdays — about {weekday_share:.0f}% of the year's net revenue.",
          "draft_value": round(weekday_share, 1), "draft_text": f"{weekday_share:.1f}%",
          "unit": "percent", "kind": "numeric",
          "mistake": ""},
@@ -127,8 +142,8 @@ def main():
          "unit": "percent", "kind": "numeric",
          "mistake": ""},
         {"id": "C10", "topic": "Repeat customers",
-         "claim": f"Repeat customers grew through the year — the repeat rate rose from {rep_jan:.0f}% in January to {rep_dec:.0f}% in December.",
-         "draft_value": round(rep_dec, 2), "draft_text": f"{rep_dec:.1f}% (Dec)",
+         "claim": f"Repeat customers {'grew' if rep_last >= rep_first else 'shrank'} through the year — the repeat rate {'rose' if rep_last >= rep_first else 'fell'} from {rep_first:.0f}% in {mname(first_month)} to {rep_last:.0f}% in {mname(latest_month)}.",
+         "draft_value": round(rep_last, 2), "draft_text": f"{rep_last:.1f}% ({mname(latest_month).split()[0][:3]})",
          "unit": "percent", "kind": "numeric",
          "mistake": ""},
     ]
@@ -137,7 +152,7 @@ def main():
         "status": "UNVERIFIED AI DRAFT — do not quote, do not act on. "
                   "Every claim is re-checked in src/validate_claims.py.",
         "shop": "Jhelum Store (SAMPLE)",
-        "year": 2026,
+        "year": int(latest_month[:4]),
         "claims": claims,
     }
     OUT_JSON.write_text(json.dumps(doc, indent=2))

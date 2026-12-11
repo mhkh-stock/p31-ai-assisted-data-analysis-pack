@@ -96,7 +96,7 @@ exactly why the validation step exists and is never skipped.
 | `src/build_charts.py` | The 3 preview charts (matplotlib renders) |
 | `src/build_workbook.py` | Builds the workbook: 5 sheets, live formulas |
 | `src/build_report.py` | Builds the 2-page report PDF |
-| `src/checks.py` | Verification suite — 211 automated checks, all passing (incl. LibreOffice recalc) |
+| `src/checks.py` | Verification suite — 216 automated checks, all passing (incl. LibreOffice recalc) |
 | `requirements.txt` | Pinned: `openpyxl==3.1.2`, `reportlab==5.0.1`, `matplotlib==3.8.4` (Python 3.12) |
 
 ## How it fits together
@@ -194,9 +194,10 @@ guess which six.
 | December | 40 | 408,065 | 23.3% | 0.0% | 78% |
 | **2026 total** | **452** | **4,462,886** | **22.9%** | **4.2%** | — |
 
-August's 13.8% returns rate is the year's spike — a handful of
-returned big-ticket Electronics lines, not a broad quality problem
-(only 32 lines came back all year). December had no returns at all.
+August's 13.8% returns rate is the year's spike — 6 returned lines
+worth PKR 54,406, the largest a PKR 21,068 Home & Kitchen line, not
+a broad quality problem (only 32 lines came back all year).
+December had no returns at all.
 
 ## Category mix (annual)
 

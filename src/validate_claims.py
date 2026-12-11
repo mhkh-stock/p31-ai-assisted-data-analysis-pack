@@ -61,8 +61,11 @@ def truth_from_csv(rows):
     """Every claim's true value, recomputed from the raw CSVs only."""
     kept = [r for r in rows if not r["returned"]]
     net = sum(r["line_amount_pkr"] for r in kept)
-    h1 = sum(r["line_amount_pkr"] for r in kept if r["month"] <= "2026-06")
-    h2 = sum(r["line_amount_pkr"] for r in kept if r["month"] > "2026-06")
+    months = sorted({r["month"] for r in rows})
+    split = months[len(months) // 2 - 1] if len(months) > 1 else months[0]
+    first_month, latest_month = months[0], months[-1]
+    h1 = sum(r["line_amount_pkr"] for r in kept if r["month"] <= split)
+    h2 = sum(r["line_amount_pkr"] for r in kept if r["month"] > split)
     growth = 100.0 * (h2 - h1) / h1
     by_lines, by_rev = {}, {}
     for r in rows:
@@ -82,6 +85,11 @@ def truth_from_csv(rows):
         ch_rev[r["channel"]] = ch_rev.get(r["channel"], 0) + r["line_amount_pkr"]
     top_orders = max(ch_orders, key=lambda c: len(ch_orders[c]))
     top_rev_ch = max(ch_rev, key=ch_rev.get)
+    disc_cats = {}
+    for r in rows:
+        if r["discount_pct"] > 0:
+            disc_cats[r["category"]] = disc_cats.get(r["category"], 0) + 1
+    top_disc_cat = max(disc_cats, key=disc_cats.get) if disc_cats else None
     disc = [r["line_amount_pkr"] for r in rows if r["discount_pct"] > 0]
     full = [r["line_amount_pkr"] for r in rows if r["discount_pct"] == 0]
     disc_avg = sum(disc) / len(disc)
@@ -105,22 +113,24 @@ def truth_from_csv(rows):
     for r in sorted(rows, key=lambda x: x["sale_date"]):
         first.setdefault(r["customer_id"], r["month"])
     rep = {}
-    for mon in ("2026-01", "2026-12"):
+    for mon in (first_month, latest_month):
         custs = {r["customer_id"] for r in rows if r["month"] == mon}
         new = sum(1 for c in custs if first[c] == mon)
         rep[mon] = 100.0 * (len(custs) - new) / len(custs) if custs else 0.0
     return {
         "C1": net, "C2": growth, "C3": top_rev, "C4": best_month,
         "C5": top_orders, "C6": disc_avg, "C7": weekday_share,
-        "C8": returns_rate, "C9": margins[top_margin], "C10": rep["2026-12"],
+        "C8": returns_rate, "C9": margins[top_margin], "C10": rep[latest_month],
         "_extra": {"top_lines": top_lines, "top_rev_ch": top_rev_ch,
                    "full_avg": full_avg, "overall_avg": overall_avg,
-                   "top_margin": top_margin, "rep_jan": rep["2026-01"],
+                   "top_margin": top_margin, "rep_first": rep[first_month],
+                   "first_month": first_month, "latest_month": latest_month,
                    "by_month": by_month, "by_rev": by_rev,
                    "by_lines": by_lines, "net": net, "gross": gross,
                    "returns": ret, "h1": h1, "h2": h2,
                    "ch_orders": {c: len(v) for c, v in ch_orders.items()},
-                   "ch_rev": ch_rev, "margins": margins},
+                   "ch_rev": ch_rev, "margins": margins, "top_disc_cat": top_disc_cat,
+                   "disc_cats": disc_cats},
     }
 
 
@@ -182,24 +192,48 @@ def main():
                f"({money(extra['returns'])}). True net revenue is {money(t['C1'])}, "
                f"{money(list_total - t['C1'])} lower than the draft."),
         "C2": (t["C2"], f"{t['C2']:+.1f}%", 0.1,
-               f"Confirmed: H2 net revenue {money(extra['h2'])} beat H1 {money(extra['h1'])} by {t['C2']:.1f}%."),
+               f"Confirmed: H2 net revenue {money(extra['h2'])} "
+               f"{'beat' if t['C2'] >= 0 else 'trailed'} H1 {money(extra['h1'])} "
+               f"by {abs(t['C2']):.1f}%."),
         "C3": (t["C3"], t["C3"], None,
-               f"Groceries has the most sale lines ({extra['by_lines']['Groceries']} of {len(rows)}), but "
-               f"Electronics earns the most money — {money(extra['by_rev']['Electronics'])} of net revenue "
-               f"against Groceries' {money(extra['by_rev']['Groceries'])}. Lines are not money."),
+               (f"Confirmed: {t['C3']} leads on both sale lines "
+                f"({extra['by_lines'][t['C3']]} of {len(rows)}) and net revenue "
+                f"({money(extra['by_rev'][t['C3']])})."
+                if extra["top_lines"] == t["C3"] else
+                f"{extra['top_lines']} has the most sale lines "
+                f"({extra['by_lines'][extra['top_lines']]} of {len(rows)}), but "
+                f"{t['C3']} earns the most money — {money(extra['by_rev'][t['C3']])} "
+                f"of net revenue against {extra['top_lines']}\'s "
+                f"{money(extra['by_rev'].get(extra['top_lines'], 0))}. "
+                f"Lines are not money.")),
         "C4": (t["C4"], month_name(t["C4"]), None,
-               f"December made {money(extra['by_month']['2026-12'])}; {month_name(t['C4'])} made "
-               f"{money(extra['by_month'][t['C4']])} — the year's best month by "
-               f"{money(extra['by_month'][t['C4']] - extra['by_month']['2026-12'])}. The draft assumed the latest month was the best."),
-        "C5": (t["C5"], "Online (by orders)", None,
-               f"True on orders — Online took {extra['ch_orders']['Online']} orders against the Store's "
-               f"{extra['ch_orders']['Store']}. But on money the Store leads: "
-               f"{money(extra['ch_rev']['Store'])} against Online's {money(extra['ch_rev']['Online'])}. "
-               f"Online baskets are smaller; 'biggest channel' depends on the question."),
+               (f"Confirmed: {month_name(t['C4'])} was both the latest and "
+                f"the best month at {money(extra['by_month'][t['C4']])}."
+                if t["C4"] == extra["latest_month"] else
+                f"{month_name(extra['latest_month'])} made "
+                f"{money(extra['by_month'][extra['latest_month']])}; "
+                f"{month_name(t['C4'])} made {money(extra['by_month'][t['C4']])} — "
+                f"the year\'s best month by "
+                f"{money(extra['by_month'][t['C4']] - extra['by_month'][extra['latest_month']])}. "
+                f"The draft assumed the latest month was the best.")),
+        "C5": (t["C5"], f"{t['C5']} (by orders)", None,
+               f"True on orders — {t['C5']} took {extra['ch_orders'][t['C5']]} "
+               f"orders, the most of any channel. On money "
+               f"{extra['top_rev_ch']} leads: "
+               f"{money(extra['ch_rev'][extra['top_rev_ch']])} against "
+               f"{t['C5']}\'s {money(extra['ch_rev'].get(t['C5'], 0))}. "
+               f"'Biggest channel' depends on the question."),
         "C6": (t["C6"], money(t["C6"]), max(1.0, 0.005 * t["C6"]),
-               f"Discounted lines average {money(t['C6'])} per line — less than full-price lines at "
-               f"{money(extra['full_avg'])}. Discounts go mostly to cheap Groceries lines, so they pull the "
-               f"average down, not up. The draft quoted the overall average ({money(extra['overall_avg'])}) as if it were the discounted average."),
+               f"Discounted lines average {money(t['C6'])} per line — "
+               f"{'less' if t['C6'] < extra['full_avg'] else 'more'} than "
+               f"full-price lines at {money(extra['full_avg'])}. "
+               + (f"Most discounted lines are {extra['top_disc_cat']} "
+                  f"({extra['disc_cats'][extra['top_disc_cat']]} of "
+                  f"{sum(extra['disc_cats'].values())}). "
+                  if extra["top_disc_cat"] else "")
+               + f"The draft quoted the overall average "
+                 f"({money(extra['overall_avg'])}) as if it were the "
+                 f"discounted average."),
         "C7": (t["C7"], f"{t['C7']:.1f}%", 0.5,
                f"Confirmed: weekdays carry {t['C7']:.1f}% of net revenue; weekends {100 - t['C7']:.1f}%."),
         "C8": (t["C8"], f"{t['C8']:.1f}%", 0.2,
@@ -207,8 +241,13 @@ def main():
                f"That is {money(extra['returns'])} of {money(extra['gross'])} gross."),
         "C9": (t["C9"], f"{t['C9']:.1f}%", 0.2,
                f"Confirmed: {extra['top_margin']} has the highest gross margin at {t['C9']:.1f}%."),
-        "C10": (t["C10"], f"{t['C10']:.1f}% (Dec)", 0.5,
-               f"Confirmed: the repeat rate rose from {extra['rep_jan']:.0f}% in January to {t['C10']:.1f}% in December."),
+        "C10": (t["C10"],
+                f"{t['C10']:.1f}% ({month_name(extra['latest_month']).split()[0][:3]})",
+                0.5,
+                f"Confirmed: the repeat rate "
+                f"{'rose' if t['C10'] >= extra['rep_first'] else 'fell'} from "
+                f"{extra['rep_first']:.0f}% in {month_name(extra['first_month'])} "
+                f"to {t['C10']:.1f}% in {month_name(extra['latest_month'])}."),
     }
 
     register = []
@@ -219,6 +258,8 @@ def main():
             passed = (c["draft_value"] == true_value)
         else:
             passed = abs(c["draft_value"] - true_value) <= tol
+        if cid == "C8" and "below 5%" in c["claim"]:
+            passed = passed and true_value < 5
         register.append({
             "claim_id": cid,
             "topic": c["topic"],
@@ -246,7 +287,7 @@ def main():
           "UNVERIFIED) re-checked against the database and independently",
           "against the raw CSVs. PASS means the draft's number survived the",
           "check; FAIL means it did not, and the correction states the true",
-          "number. Four of the ten claims failed.",
+          f"number. {len(register) - n_pass} of the ten claims failed.",
           "",
           f"**Result: {n_pass} PASS / {len(register) - n_pass} FAIL.**",
           "",
@@ -256,15 +297,19 @@ def main():
     for r in register:
         md.append(f"| {r['claim_id']} {r['topic']} | {r['draft_text']} | "
                   f"{r['true_text']} | **{r['verdict']}** | {r['correction']} |")
+    failed = [r["claim_id"] for r in register if r["verdict"] == "FAIL"]
     md += ["",
-           "## What the four failures have in common",
+           "## What the failures have in common",
            "",
-           "Three of them are the same mistake in different clothes: the draft",
-           "counted the wrong thing — list price instead of money kept (C1),",
-           "sale lines instead of revenue (C3), the latest month instead of",
-           "the best month (C4). The fourth (C6) quoted an average for the",
-           "wrong group. None of them is a rounding error; all four change",
-           "what a manager would do next.",
+           (f"The failed claims ({', '.join(failed)}) counted the wrong "
+            "thing or quoted a figure for the wrong group — list price "
+            "instead of money kept, sale lines instead of revenue, the "
+            "latest month instead of the best month, or an overall "
+            "average instead of the discounted-lines average. None of "
+            "them is a rounding error; each one changes what a manager "
+            "would do next." if failed else
+            "No claim failed this run — every draft figure survived "
+            "the check against the data."),
            ""]
     REGISTER_MD.write_text("\n".join(md))
 
@@ -304,7 +349,7 @@ def main():
         totals["net_revenue_pkr"] / totals["orders"], 2)
     summary = {
         "shop": "Jhelum Store (SAMPLE)",
-        "year": 2026,
+        "year": int(extra["latest_month"][:4]),
         "totals": totals,
         "claims_pass": n_pass,
         "claims_fail": len(register) - n_pass,
@@ -321,13 +366,22 @@ def main():
                      "overall_avg_line_pkr": round(extra["overall_avg"], 2)},
         "weekday_share_pct": round(t["C7"], 1),
         "narrative": [
-            f"Jhelum Store made {money(t['C1'])} in net revenue in 2026 across "
-            f"{totals['orders']} orders — not the {money(sum(r['qty'] * r['unit_price_pkr'] for r in rows))} the AI draft first claimed.",
-            f"{month_name(t['C4'])} was the best month ({money(extra['by_month'][t['C4']])}), not December.",
-            f"Electronics is the top category by money ({money(extra['by_rev']['Electronics'])}), "
-            f"though Groceries has the most sale lines.",
-            "Discounts do not lift basket value here: discounted lines average "
-            f"{money(t['C6'])} against {money(extra['full_avg'])} for full-price lines.",
+            f"Jhelum Store made {money(t['C1'])} in net revenue in "
+            f"{extra['latest_month'][:4]} across {totals['orders']} orders — "
+            f"not the {money(list_total)} the AI draft first claimed.",
+            (f"{month_name(t['C4'])} was the best month "
+             f"({money(extra['by_month'][t['C4']])})"
+             + ("." if t["C4"] == extra["latest_month"] else
+                f", not {month_name(extra['latest_month']).split()[0]}.")),
+            (f"{t['C3']} is the top category by money "
+             f"({money(extra['by_rev'][t['C3']])})"
+             + (f", and it also has the most sale lines."
+                if extra["top_lines"] == t["C3"] else
+                f", though {extra['top_lines']} has the most sale lines.")),
+            f"Discounted lines average {money(t['C6'])} against "
+            f"{money(extra['full_avg'])} for full-price lines — discounts "
+            f"{'do not lift' if t['C6'] < extra['full_avg'] else 'lift'} "
+            f"basket value here.",
         ],
     }
     SUMMARY.write_text(json.dumps(summary, indent=2))

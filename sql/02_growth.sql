@@ -19,7 +19,8 @@ SELECT
           / NULLIF(p.revenue_pkr, 0), 1) AS yoy_growth_pct
 FROM monthly_kpi k
 LEFT JOIN monthly_prior_year p
-    ON p.month = '2025-' || substr(k.month, 6, 2)
+    ON p.month = printf('%04d-%s', CAST(substr(k.month, 1, 4) AS INTEGER) - 1,
+                        substr(k.month, 6, 2))
 ORDER BY k.month;
 
 -- Half-year comparison (claim C2): H2 vs H1 on net revenue.
@@ -27,10 +28,14 @@ SELECT
     'H1' AS half,
     SUM(net_revenue_pkr) AS net_revenue_pkr,
     SUM(orders) AS orders
-FROM monthly_kpi WHERE month <= '2026-06'
+FROM monthly_kpi WHERE month <= (SELECT month FROM monthly_kpi
+    ORDER BY month LIMIT 1 OFFSET (SELECT MAX(COUNT(*) / 2 - 1, 0)
+                                   FROM monthly_kpi))
 UNION ALL
 SELECT
     'H2',
     SUM(net_revenue_pkr),
     SUM(orders)
-FROM monthly_kpi WHERE month > '2026-06';
+FROM monthly_kpi WHERE month > (SELECT month FROM monthly_kpi
+    ORDER BY month LIMIT 1 OFFSET (SELECT MAX(COUNT(*) / 2 - 1, 0)
+                                   FROM monthly_kpi));

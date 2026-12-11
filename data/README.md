@@ -46,10 +46,11 @@ year's best month (PKR 498,736), December is strong but not best
   rises from 0% in January (a new shop has no repeat base) to 78.4%
   in December.
 - **Returns rate** is volatile month to month (0.0–13.8%) because a
-  single returned TV is PKR 42,000 — the pack shows the rate and
-  the line count together so a spike is read correctly. August's
-  13.8% is a handful of big-ticket Electronics returns, not a
-  broad quality problem.
+  single returned line can be worth over PKR 20,000 — the pack shows
+  the rate and the line count together so a spike is read correctly.
+  August's 13.8% is 6 returned lines worth PKR 54,406 (largest: a
+  PKR 21,068 Home & Kitchen line; no Electronics lines came back
+  that month), not a broad quality problem.
 
 ## Column notes
 

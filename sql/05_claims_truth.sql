@@ -4,7 +4,7 @@
 -- from the raw CSVs in Python — the two must agree, or the check fails.
 -- Run read-only against the loaded database.
 
--- C1 — total net revenue 2026 (draft uses the list total instead).
+-- C1 — total net revenue for the year in the file (draft uses the list total instead).
 SELECT 'C1' AS claim_id,
        ROUND(SUM(CASE WHEN returned = 0 THEN line_amount_pkr ELSE 0 END), 2)
            AS true_value,
@@ -13,11 +13,11 @@ FROM fact_sales;
 
 -- C2 — H2 vs H1 net-revenue growth, percent.
 SELECT 'C2' AS claim_id,
-       ROUND(100.0 * (SUM(CASE WHEN month > '2026-06' THEN
+       ROUND(100.0 * (SUM(CASE WHEN month > (SELECT month FROM monthly_kpi ORDER BY month LIMIT 1 OFFSET (SELECT MAX(COUNT(*) / 2 - 1, 0) FROM monthly_kpi)) THEN
            CASE WHEN returned = 0 THEN line_amount_pkr ELSE 0 END ELSE 0 END)
-         - SUM(CASE WHEN month <= '2026-06' THEN
+         - SUM(CASE WHEN month <= (SELECT month FROM monthly_kpi ORDER BY month LIMIT 1 OFFSET (SELECT MAX(COUNT(*) / 2 - 1, 0) FROM monthly_kpi)) THEN
            CASE WHEN returned = 0 THEN line_amount_pkr ELSE 0 END ELSE 0 END))
-         / NULLIF(SUM(CASE WHEN month <= '2026-06' THEN
+         / NULLIF(SUM(CASE WHEN month <= (SELECT month FROM monthly_kpi ORDER BY month LIMIT 1 OFFSET (SELECT MAX(COUNT(*) / 2 - 1, 0) FROM monthly_kpi)) THEN
            CASE WHEN returned = 0 THEN line_amount_pkr ELSE 0 END ELSE 0 END), 0), 2)
            AS true_value
 FROM fact_sales;
@@ -81,9 +81,9 @@ SELECT 'C9' AS claim_id,
         ORDER BY SUM(f.gross_profit_pkr) / SUM(f.line_amount_pkr) DESC
         LIMIT 1) AS true_value;
 
--- C10 — repeat rate, January vs December, percent.
+-- C10 — repeat rate, first month vs latest month, percent.
 SELECT 'C10' AS claim_id,
-       (SELECT repeat_rate_pct FROM monthly_kpi WHERE month = '2026-01')
+       (SELECT repeat_rate_pct FROM monthly_kpi ORDER BY month LIMIT 1)
            AS true_value_jan,
-       (SELECT repeat_rate_pct FROM monthly_kpi WHERE month = '2026-12')
+       (SELECT repeat_rate_pct FROM monthly_kpi ORDER BY month DESC LIMIT 1)
            AS true_value_dec;

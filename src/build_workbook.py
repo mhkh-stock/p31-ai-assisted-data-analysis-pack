@@ -81,11 +81,12 @@ def main():
     ws["A2"] = "SAMPLE delivery — AI-drafted analysis, every claim human-validated by code"
     ws["A2"].font = Font(name="Calibri", size=11, italic=True, color="404040")
     ws["A4"] = ("The AI draft made 10 confident claims about this shop's year. "
-                "Six survived the check; four did not — the draft overstated revenue by "
-                f"{money(s['totals']['list_total_pkr'] - s['totals']['net_revenue_pkr'])}, "
-                "named the wrong top category and the wrong best month, and claimed "
-                "discounts lift basket value when they do the opposite. "
-                "The corrections are the product: see the Claims Register sheet.")
+                f"{s['claims_pass']} survived the check; {s['claims_fail']} did not — "
+                "the draft quoted the list total "
+                f"({money(s['totals']['list_total_pkr'] - s['totals']['net_revenue_pkr'])} "
+                "above true net revenue) and every failed claim is corrected "
+                "in plain English. The corrections are the product: see the "
+                "Claims Register sheet.")
     ws["A4"].alignment = WRAP
     ws.merge_cells("A4:F4")
     ws.row_dimensions[4].height = 45
@@ -114,7 +115,7 @@ def main():
     ws.cell(row=r, column=1, value="What's inside").font = H_FONT
     for j, line in enumerate([
         "Claims Register — the 10 draft claims, draft vs true value, live-formula verdict, correction.",
-        "Monthly — 12 months of KPIs with live totals and a MAXIFS / MINIFS / AGGREGATE check block.",
+        f"Monthly — {len(s['monthly'])} months of KPIs with live totals and a MAXIFS / MINIFS / AGGREGATE check block.",
         "Category Mix — annual revenue by category, share formulas, AGGREGATE total.",
         "Data Dictionary — every column in the source files and this workbook, defined.",
     ], start=r + 1):
@@ -122,7 +123,7 @@ def main():
         ws.merge_cells(start_row=j, start_column=1, end_row=j, end_column=6)
         ws.cell(row=j, column=1).alignment = WRAP
     ws.cell(row=r + 6, column=1,
-           value="SAMPLE data: Jhelum Store is fictional; the 753 sale lines were generated "
+           value=f"SAMPLE data: Jhelum Store is fictional; the {t['sale_lines']} sale lines were generated "
                  "in this repo (seed 31) and are labelled SAMPLE. The method — draft, then "
                  "validate every claim against the database — is what a real client gets, "
                  "run on their own sales export.").font = SMALL_FONT
@@ -212,32 +213,41 @@ def main():
             ws.cell(row=i, column=11).number_format = "+0.0%;-0.0%"
         else:
             ws.cell(row=i, column=11, value="—").font = BODY_FONT
-    r = 14
-    ws.cell(row=r, column=1, value="2026 TOTAL").font = BOLD_FONT
+    n_months = len(s["monthly"])
+    last = 1 + n_months          # last monthly row
+    r = last + 1                 # total row
+    ws.cell(row=r, column=1,
+            value=f"{s['monthly'][-1]['month'][:4]} TOTAL").font = BOLD_FONT
     for col in ("B", "C", "D", "E", "F"):
         ws.cell(row=r, column=ord(col) - 64,
-               value=f"=SUM({col}2:{col}13)").font = BOLD_FONT
+               value=f"=SUM({col}2:{col}{last})").font = BOLD_FONT
         ws.cell(row=r, column=ord(col) - 64).number_format = "#,##0"
-    ws.cell(row=r, column=7, value="=IF(C14=0,\"\",F14/C14)").font = BOLD_FONT
+    ws.cell(row=r, column=7, value=f"=IF(C{r}=0,\"\",F{r}/C{r})").font = BOLD_FONT
     ws.cell(row=r, column=7).number_format = "0.00%"
-    ws.cell(row=r, column=8, value="=IF(B14=0,\"\",C14/B14)").font = BOLD_FONT
+    ws.cell(row=r, column=8, value=f"=IF(B{r}=0,\"\",C{r}/B{r})").font = BOLD_FONT
     ws.cell(row=r, column=8).number_format = "#,##0"
-    ws.cell(row=r, column=9, value="=SUM(I2:I13)").font = BOLD_FONT
-    ws.cell(row=r, column=10, value="=AVERAGE(J2:J13)").font = BOLD_FONT
+    ws.cell(row=r, column=9, value=f"=SUM(I2:I{last})").font = BOLD_FONT
+    ws.cell(row=r, column=10, value=f"=AVERAGE(J2:J{last})").font = BOLD_FONT
     ws.cell(row=r, column=10).number_format = "0.0%"
-    ws.cell(row=r, column=11, value="=IF(C2=0,\"\",(C13-C2)/C2)").font = BOLD_FONT
+    ws.cell(row=r, column=11, value=f"=IF(C2=0,\"\",(C{last}-C2)/C2)").font = BOLD_FONT
     ws.cell(row=r, column=11).number_format = "+0.0%;-0.0%"
     # ---- live-checks block: MAXIFS / MINIFS / AGGREGATE ----
-    r = 16
+    r = last + 3
     ws.cell(row=r, column=1, value="Live checks (formulas — recalculated, not typed)").font = H_FONT
+    year = s["monthly"][-1]["month"][:4]
     checks = [
-        ("Best month revenue (MAXIFS)", "=_xlfn.MAXIFS(C2:C13,A2:A13,\"2026*\")", "#,##0"),
-        ("Best month", "=INDEX(A2:A13,MATCH(MAX(C2:C13),C2:C13,0))", None),
-        ("Weakest month revenue (MINIFS)", "=_xlfn.MINIFS(C2:C13,A2:A13,\"2026*\")", "#,##0"),
-        ("Weakest month", "=INDEX(A2:A13,MATCH(MIN(C2:C13),C2:C13,0))", None),
-        ("Total net revenue (AGGREGATE SUM)", "=_xlfn.AGGREGATE(9,6,C2:C13)", "#,##0"),
-        ("Average monthly net (AGGREGATE AVERAGE)", "=_xlfn.AGGREGATE(1,6,C2:C13)", "#,##0"),
-        ("AGGREGATE total = SUM total?", "=IF(ABS(C21-C14)<0.01,\"OK\",\"CHECK\")", None),
+        ("Best month revenue (MAXIFS)",
+         f"=_xlfn.MAXIFS(C2:C{last},A2:A{last},\"{year}*\")", "#,##0"),
+        ("Best month", f"=INDEX(A2:A{last},MATCH(MAX(C2:C{last}),C2:C{last},0))", None),
+        ("Weakest month revenue (MINIFS)",
+         f"=_xlfn.MINIFS(C2:C{last},A2:A{last},\"{year}*\")", "#,##0"),
+        ("Weakest month", f"=INDEX(A2:A{last},MATCH(MIN(C2:C{last}),C2:C{last},0))", None),
+        ("Total net revenue (AGGREGATE SUM)",
+         f"=_xlfn.AGGREGATE(9,6,C2:C{last})", "#,##0"),
+        ("Average monthly net (AGGREGATE AVERAGE)",
+         f"=_xlfn.AGGREGATE(1,6,C2:C{last})", "#,##0"),
+        ("AGGREGATE total = SUM total?",
+         f"=IF(ABS(C{r + 5}-C{last + 1})<0.01,\"OK\",\"CHECK\")", None),
     ]
     for j, (label, formula, fmt) in enumerate(checks, start=r + 1):
         ws.cell(row=j, column=1, value=label).font = BODY_FONT
@@ -245,8 +255,6 @@ def main():
         ws.cell(row=j, column=3, value=formula).font = BOLD_FONT
         if fmt:
             ws.cell(row=j, column=3).number_format = fmt
-    # NOTE: the "OK" check above points at row 21 (the AGGREGATE SUM row);
-    # verify the row arithmetic in src/checks.py, not by eye.
 
     # ================= Category Mix =================
     ws = wb.create_sheet("Category Mix")
@@ -254,30 +262,33 @@ def main():
                ["Category", "Sale lines", "Net revenue (PKR)", "Share",
                 "Gross margin %", "Gross profit (PKR)"],
                widths=[18, 12, 20, 10, 15, 20])
+    n_cats = len(s["category_annual"])
+    cat_last = 1 + n_cats
     for i, c in enumerate(s["category_annual"], start=2):
         ws.cell(row=i, column=1, value=c["category"]).font = BODY_FONT
         ws.cell(row=i, column=2, value=c["sale_lines"]).font = BODY_FONT
         ws.cell(row=i, column=3, value=c["net_revenue_pkr"]).font = BODY_FONT
         ws.cell(row=i, column=3).number_format = "#,##0"
         ws.cell(row=i, column=4,
-               value=f"=IF(SUM($C$2:$C$6)=0,\"\",C{i}/SUM($C$2:$C$6))").font = BODY_FONT
+               value=f"=IF(SUM($C$2:$C${cat_last})=0,\"\",C{i}/SUM($C$2:$C${cat_last}))").font = BODY_FONT
         ws.cell(row=i, column=4).number_format = "0.0%"
         margin = c["gross_profit_pkr"] / c["net_revenue_pkr"] if c["net_revenue_pkr"] else 0
         ws.cell(row=i, column=5, value=margin).font = BODY_FONT
         ws.cell(row=i, column=5).number_format = "0.0%"
         ws.cell(row=i, column=6, value=c["gross_profit_pkr"]).font = BODY_FONT
         ws.cell(row=i, column=6).number_format = "#,##0"
-    r = 7
+    r = cat_last + 1
     ws.cell(row=r, column=1, value="TOTAL").font = BOLD_FONT
-    ws.cell(row=r, column=2, value="=SUM(B2:B6)").font = BOLD_FONT
-    ws.cell(row=r, column=3, value="=SUM(C2:C6)").font = BOLD_FONT
+    ws.cell(row=r, column=2, value=f"=SUM(B2:B{cat_last})").font = BOLD_FONT
+    ws.cell(row=r, column=3, value=f"=SUM(C2:C{cat_last})").font = BOLD_FONT
     ws.cell(row=r, column=3).number_format = "#,##0"
-    ws.cell(row=r, column=4, value="=SUM(D2:D6)").font = BOLD_FONT
+    ws.cell(row=r, column=4, value=f"=SUM(D2:D{cat_last})").font = BOLD_FONT
     ws.cell(row=r, column=4).number_format = "0.0%"
-    ws.cell(row=r, column=6, value="=SUM(F2:F6)").font = BOLD_FONT
+    ws.cell(row=r, column=6, value=f"=SUM(F2:F{cat_last})").font = BOLD_FONT
     ws.cell(row=r, column=6).number_format = "#,##0"
     ws.cell(row=r + 2, column=1, value="Total net revenue (AGGREGATE SUM)").font = BODY_FONT
-    ws.cell(row=r + 2, column=3, value="=_xlfn.AGGREGATE(9,6,C2:C6)").font = BOLD_FONT
+    ws.cell(row=r + 2, column=3,
+            value=f"=_xlfn.AGGREGATE(9,6,C2:C{cat_last})").font = BOLD_FONT
     ws.cell(row=r + 2, column=3).number_format = "#,##0"
 
     # ================= Data Dictionary =================
@@ -288,8 +299,11 @@ def main():
         ("daily_sales.csv", "order_id", "text", "Order the line belongs to (ORD-YYYYMMDD-nnnn)."),
         ("daily_sales.csv", "sale_date", "date", "Sale date, ISO YYYY-MM-DD, Jan–Dec 2026."),
         ("daily_sales.csv", "customer_id", "text", "Customer (CUST-nnn). First order = new, later = repeat."),
-        ("daily_sales.csv", "channel", "text", "Store or Online."),
-        ("daily_sales.csv", "product / category", "text", "Product sold and its category (5 categories)."),
+        ("daily_sales.csv", "channel", "text",
+         "Sales channel, as named in the file: "
+         + ", ".join(sorted(s["channel"]["orders"])) + "."),
+        ("daily_sales.csv", "product / category", "text",
+         f"Product sold and its category ({len(s['category_annual'])} categories)."),
         ("daily_sales.csv", "qty", "integer", "Units on the line."),
         ("daily_sales.csv", "unit_price_pkr", "number", "List price per unit, before discount."),
         ("daily_sales.csv", "unit_cost_pkr", "number", "Cost per unit = list price x (1 - category margin), jittered ±2%."),

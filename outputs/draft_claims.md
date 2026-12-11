@@ -24,7 +24,7 @@ December 2026 was the shop's best month.
 
 ## C5 — Biggest channel
 
-Online is the shop's biggest channel — 249 orders against 203 in the Store.
+Online is the shop's biggest channel — 249 orders against 203 in Store.
 
 ## C6 — Discount effect
 
@@ -44,4 +44,4 @@ Clothing has the highest gross margin of any category, at 35.8%.
 
 ## C10 — Repeat customers
 
-Repeat customers grew through the year — the repeat rate rose from 0% in January to 78% in December.
+Repeat customers grew through the year — the repeat rate rose from 0% in January 2026 to 78% in December 2026.

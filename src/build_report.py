@@ -84,13 +84,13 @@ def main():
         "AI speed, with numbers you can trust: an AI draft made 10 claims about the "
         "shop's year. Every one was re-checked against the data — "
         f"<b>{s['claims_pass']} passed, {s['claims_fail']} failed</b> — and this report "
-        "prints the true numbers, including the four the draft got wrong.",
+        f"prints the true numbers, including the {s['claims_fail']} the draft got wrong.",
         styles["sub"]))
     story.append(Spacer(1, 3 * mm))
 
     honesty = Table([[Paragraph(
         "<b>SAMPLE data — read this first.</b> Jhelum Store is a fictional shop; "
-        "the 753 sale lines were generated in this repo (seed 31) and are labelled "
+        f"the {t['sale_lines']} sale lines were generated in this repo (seed 31) and are labelled "
         "SAMPLE throughout. The <b>method</b> is what is real: the draft was written "
         "by <font face=\"Helvetica-Bold\">src/draft_claims.py</font> in the confident "
         "style of an AI assistant, and every claim was re-checked by "
@@ -169,13 +169,17 @@ def main():
     reg.setStyle(TableStyle(reg_style))
     story.append(reg)
     story.append(Spacer(1, 2 * mm))
+    failed = [c["claim_id"] for c in claims if c["verdict"] == "FAIL"]
     story.append(Paragraph(
-        "Four failures, one pattern: three of them counted the wrong thing — list "
-        "price instead of money kept (C1), sale lines instead of revenue (C3), the "
-        "latest month instead of the best month (C4) — and the fourth quoted an "
-        "average for the wrong group (C6). None is a rounding error; all four change "
-        "what a manager would do next. Full corrections: "
-        "<font face=\"Helvetica-Bold\">outputs/claims_register.md</font>.",
+        (f"The failures ({', '.join(failed)}) share one pattern: counting "
+         "the wrong thing — list price instead of money kept, sale lines "
+         "instead of revenue, the latest month instead of the best month, "
+         "or an average for the wrong group. None is a rounding error; "
+         "each changes what a manager would do next. Full corrections: "
+         if failed else
+         "No claim failed this run — every draft figure survived the "
+         "check. Full register: ")
+        + "<font face=\"Helvetica-Bold\">outputs/claims_register.md</font>.",
         styles["body"]))
     story.append(Image(str(ROOT / "outputs" / "claims_score.png"),
                        width=182 * mm, height=71 * mm))
@@ -200,7 +204,7 @@ def main():
             Paragraph(f"{m['repeat_rate_pct']:.0f}%", styles["cellc"]),
         ])
     m_rows.append([
-        Paragraph("<b>2026 total</b>", styles["cellb"]),
+        Paragraph(f"<b>{s['monthly'][-1]['month'][:4]} total</b>", styles["cellb"]),
         Paragraph(f"<b>{t['orders']:,}</b>", styles["cellcb"]),
         Paragraph(f"<b>{money(t['net_revenue_pkr'])}</b>", styles["cellcb"]),
         Paragraph(f"<b>{t['gross_margin_pct']:.1f}%</b>", styles["cellcb"]),
@@ -213,7 +217,7 @@ def main():
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.4, LIGHT),
-        ("BACKGROUND", (0, 13), (-1, 13), LIGHT),
+        ("BACKGROUND", (0, len(m_rows) - 1), (-1, len(m_rows) - 1), LIGHT),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4),
@@ -228,13 +232,17 @@ def main():
     story.append(Paragraph("What the corrections change", styles["h"]))
     for line in s["narrative"]:
         story.append(Paragraph(f"•&nbsp;&nbsp;{line}", styles["body"]))
+    ch_orders = s["channel"]["orders"]
+    ch_rev = s["channel"]["revenue"]
+    orders_leader = max(ch_orders, key=ch_orders.get)
+    revenue_leader = max(ch_rev, key=ch_rev.get)
     story.append(Paragraph(
-        "•&nbsp;&nbsp;The channel story is subtler than the draft's headline: Online "
-        f"brings more orders ({s['channel']['orders']['Online']} vs "
-        f"{s['channel']['orders']['Store']}), but the Store brings more money "
-        f"({money(s['channel']['revenue']['Store'])} vs "
-        f"{money(s['channel']['revenue']['Online'])}). Growing Online means growing "
-        "its basket, not just its order count.",
+        f"•&nbsp;&nbsp;The channel story is subtler than the draft's "
+        f"headline: {orders_leader} brings the most orders "
+        f"({ch_orders[orders_leader]}), while {revenue_leader} brings "
+        f"the most money ({money(ch_rev[revenue_leader])}). Growing "
+        f"{orders_leader} means growing its basket, not just its "
+        f"order count.",
         styles["body"]))
 
     story.append(Paragraph("Method — how every number was checked", styles["h"]))

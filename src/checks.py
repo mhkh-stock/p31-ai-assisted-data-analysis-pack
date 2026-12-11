@@ -80,6 +80,15 @@ def main():
         check(f"file exists: {f}", (ROOT / f).exists())
     check("no .db file in outputs (db stays local, never uploaded)",
           not list((ROOT / "outputs").glob("*.db")))
+    missing = [f for f in expected if not (ROOT / f).exists()]
+    if missing:
+        print(f"\n{CHECKS} checks, {len(FAILURES)} failures")
+        print("FAILURES:")
+        for f in FAILURES:
+            print("  -", f)
+        print("Cannot continue: missing file(s) above — rebuild first "
+              "(see README Reproduce).")
+        sys.exit(1)
 
     # ================= 2. Raw CSVs =================
     sales = read_csv("daily_sales.csv")
@@ -477,6 +486,37 @@ def main():
           and close(summary["totals"]["list_total_pkr"], list_total)
           and summary["totals"]["sale_lines"] == 753
           and summary["totals"]["orders"] == 452)
+
+    # Round-2 regression: generated outputs must follow the data, not
+    # the SAMPLE's names/shape (renamed/new groups must not crash or
+    # silently drop), and August returns must be described as they are.
+    builders = ""
+    for name in ("draft_claims.py", "validate_claims.py",
+                 "build_report.py", "build_workbook.py"):
+        builders += (ROOT / "src" / name).read_text()
+    check("regression: no sample category/channel literals in builders",
+          "Groceries" not in builders and "Electronics" not in builders
+          and "'Online'" not in builders and '"Online"' not in builders)
+    check("regression: no hardcoded sample shape in builders/SQL",
+          "753" not in builders
+          and "2026-06" not in builders
+          and "2026-12" not in builders
+          and all("2026-06" not in (ROOT / "sql" / f).read_text()
+                  and "2026-12" not in (ROOT / "sql" / f).read_text()
+                  for f in ("02_growth.sql", "05_claims_truth.sql")))
+    aug_ret = [r for r in sales if r["sale_date"][:7] == "2026-08"
+               and r["returned"] == "1"]
+    check("regression: August returns are 6 lines, none Electronics",
+          len(aug_ret) == 6
+          and all(r["category"] != "Electronics" for r in aug_ret)
+          and close(sum(float(r["line_amount_pkr"]) for r in aug_ret),
+                    54406.0))
+    check("regression: README/data README describe August returns truly",
+          "big-ticket Electronics" not in readme
+          and "PKR 54,406" in readme
+          and "single returned TV" not in data_readme)
+    check("regression: load_data guards inputs before deleting the DB",
+          "missing input file" in (ROOT / "src" / "load_data.py").read_text())
 
     # ================= result =================
     print(f"\n{CHECKS} checks, {len(FAILURES)} failures")

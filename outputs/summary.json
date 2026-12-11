@@ -54,7 +54,7 @@
       "true_text": "Electronics",
       "unit": "category",
       "verdict": "FAIL",
-      "correction": "Groceries has the most sale lines (291 of 753), but Electronics earns the most money \u2014 PKR 1,879,092 of net revenue against Groceries' PKR 868,023. Lines are not money."
+      "correction": "Groceries has the most sale lines (291 of 753), but Electronics earns the most money \u2014 PKR 1,879,092 of net revenue against Groceries's PKR 868,023. Lines are not money."
     },
     {
       "claim_id": "C4",
@@ -66,19 +66,19 @@
       "true_text": "March 2026",
       "unit": "month",
       "verdict": "FAIL",
-      "correction": "December made PKR 408,065; March 2026 made PKR 498,736 \u2014 the year's best month by PKR 90,671. The draft assumed the latest month was the best."
+      "correction": "December 2026 made PKR 408,065; March 2026 made PKR 498,736 \u2014 the year's best month by PKR 90,671. The draft assumed the latest month was the best."
     },
     {
       "claim_id": "C5",
       "topic": "Biggest channel",
-      "claim": "Online is the shop's biggest channel \u2014 249 orders against 203 in the Store.",
+      "claim": "Online is the shop's biggest channel \u2014 249 orders against 203 in Store.",
       "draft_value": "Online",
       "draft_text": "Online (by orders)",
       "true_value": "Online",
       "true_text": "Online (by orders)",
       "unit": "channel",
       "verdict": "PASS",
-      "correction": "True on orders \u2014 Online took 249 orders against the Store's 203. But on money the Store leads: PKR 2,560,396 against Online's PKR 1,902,491. Online baskets are smaller; 'biggest channel' depends on the question."
+      "correction": "True on orders \u2014 Online took 249 orders, the most of any channel. On money Store leads: PKR 2,560,396 against Online's PKR 1,902,491. 'Biggest channel' depends on the question."
     },
     {
       "claim_id": "C6",
@@ -90,7 +90,7 @@
       "true_text": "PKR 3,542",
       "unit": "PKR",
       "verdict": "FAIL",
-      "correction": "Discounted lines average PKR 3,542 per line \u2014 less than full-price lines at PKR 6,566. Discounts go mostly to cheap Groceries lines, so they pull the average down, not up. The draft quoted the overall average (PKR 6,184) as if it were the discounted average."
+      "correction": "Discounted lines average PKR 3,542 per line \u2014 less than full-price lines at PKR 6,566. Most discounted lines are Groceries (76 of 95). The draft quoted the overall average (PKR 6,184) as if it were the discounted average."
     },
     {
       "claim_id": "C7",
@@ -131,14 +131,14 @@
     {
       "claim_id": "C10",
       "topic": "Repeat customers",
-      "claim": "Repeat customers grew through the year \u2014 the repeat rate rose from 0% in January to 78% in December.",
+      "claim": "Repeat customers grew through the year \u2014 the repeat rate rose from 0% in January 2026 to 78% in December 2026.",
       "draft_value": 78.38,
       "draft_text": "78.4% (Dec)",
       "true_value": 78.37837837837837,
       "true_text": "78.4% (Dec)",
       "unit": "percent",
       "verdict": "PASS",
-      "correction": "Confirmed: the repeat rate rose from 0% in January to 78.4% in December."
+      "correction": "Confirmed: the repeat rate rose from 0% in January 2026 to 78.4% in December 2026."
     }
   ],
   "monthly": [
@@ -442,6 +442,6 @@
     "Jhelum Store made PKR 4,462,886 in net revenue in 2026 across 452 orders \u2014 not the PKR 4,683,482 the AI draft first claimed.",
     "March 2026 was the best month (PKR 498,736), not December.",
     "Electronics is the top category by money (PKR 1,879,092), though Groceries has the most sale lines.",
-    "Discounts do not lift basket value here: discounted lines average PKR 3,542 against PKR 6,566 for full-price lines."
+    "Discounted lines average PKR 3,542 against PKR 6,566 for full-price lines \u2014 discounts do not lift basket value here."
   ]
 }
